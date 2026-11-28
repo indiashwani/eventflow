@@ -44,6 +44,7 @@
                     <a href="{{ route('admin.tenants') }}" class="flex items-center gap-2.5 px-3 py-2.5 rounded-lg {{ request()->routeIs('admin.tenants') ? 'bg-indigo-600 text-white font-semibold' : 'text-slate-300 hover:bg-slate-800' }}">Organizers & Trials</a>
                     <a href="{{ route('admin.settings') }}" class="flex items-center gap-2.5 px-3 py-2.5 rounded-lg {{ request()->routeIs('admin.settings') ? 'bg-indigo-600 text-white font-semibold' : 'text-slate-300 hover:bg-slate-800' }}">Razorpay, SMTP & Trial</a>
                     <a href="{{ route('admin.operations') }}" class="flex items-center gap-2.5 px-3 py-2.5 rounded-lg {{ request()->routeIs('admin.operations') ? 'bg-indigo-600 text-white font-semibold' : 'text-slate-300 hover:bg-slate-800' }}">Coupons, Support & Logs</a>
+                    <a href="{{ route('admin.profile') }}" class="flex items-center gap-2.5 px-3 py-2.5 rounded-lg {{ request()->routeIs('admin.profile*') ? 'bg-indigo-600 text-white font-semibold' : 'text-slate-300 hover:bg-slate-800' }}">My Admin Profile</a>
                 @elseif(auth()->user()->isOrganizer())
                     @php $org = auth()->user()->organization; @endphp
                     <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2">Organizer Portal</p>
@@ -54,6 +55,7 @@
                     <a href="{{ route('scanner.home') }}" class="flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-emerald-300 hover:bg-slate-800 font-medium">Open Gate QR Scanner</a>
                     <a href="{{ route('organizer.billing') }}" class="flex items-center gap-2.5 px-3 py-2.5 rounded-lg {{ request()->routeIs('organizer.billing*') ? 'bg-indigo-600 text-white font-semibold' : 'text-slate-300 hover:bg-slate-800' }}">Plans, '+' Add-ons & Billing</a>
                     <a href="{{ route('organizer.settings') }}" class="flex items-center gap-2.5 px-3 py-2.5 rounded-lg {{ request()->routeIs('organizer.settings') ? 'bg-indigo-600 text-white font-semibold' : 'text-slate-300 hover:bg-slate-800' }}">Branding & Public URL</a>
+                    <a href="{{ route('organizer.profile') }}" class="flex items-center gap-2.5 px-3 py-2.5 rounded-lg {{ request()->routeIs('organizer.profile*') ? 'bg-indigo-600 text-white font-semibold' : 'text-slate-300 hover:bg-slate-800' }}">My Account Profile</a>
                     <a href="{{ route('organizer.support') }}" class="flex items-center gap-2.5 px-3 py-2.5 rounded-lg {{ request()->routeIs('organizer.support') ? 'bg-indigo-600 text-white font-semibold' : 'text-slate-300 hover:bg-slate-800' }}">Support Tickets</a>
 
                     @if($org)
@@ -70,16 +72,23 @@
                         <a href="{{ route('organizer.leads.index') }}" class="flex items-center gap-2.5 px-3 py-2.5 rounded-lg {{ request()->routeIs('organizer.leads.*') ? 'bg-indigo-600 text-white font-semibold' : 'text-slate-300 hover:bg-slate-800' }}">Assigned Event Leads</a>
                     @endif
                     <a href="{{ route('scanner.home') }}" class="flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-emerald-300 hover:bg-slate-800 font-medium">Open Gate QR Scanner</a>
+                    <a href="{{ route('staff.profile') }}" class="flex items-center gap-2.5 px-3 py-2.5 rounded-lg {{ request()->routeIs('staff.profile*') ? 'bg-indigo-600 text-white font-semibold' : 'text-slate-300 hover:bg-slate-800' }}">My Account Profile</a>
                 @endif
             </nav>
 
             <div class="p-4 border-t border-slate-800 text-xs">
                 <p class="font-semibold text-white truncate">{{ auth()->user()->name }}</p>
                 <p class="text-slate-400 truncate">{{ auth()->user()->email }}</p>
-                <form method="POST" action="{{ route('logout') }}" class="mt-3">
-                    @csrf
-                    <button type="submit" class="w-full text-left px-3 py-1.5 rounded bg-slate-800 hover:bg-rose-600 text-slate-200 transition">Sign Out</button>
-                </form>
+                <div class="mt-3 flex items-center gap-2">
+                    <a href="{{ auth()->user()->isSuperAdmin() ? route('admin.profile') : (auth()->user()->isOrganizer() ? route('organizer.profile') : route('staff.profile')) }}"
+                       class="flex-1 text-center px-2.5 py-1.5 rounded bg-indigo-600 hover:bg-indigo-500 text-white font-semibold transition">
+                        Profile
+                    </a>
+                    <form method="POST" action="{{ route('logout') }}" class="flex-1">
+                        @csrf
+                        <button type="submit" class="w-full text-center px-2.5 py-1.5 rounded bg-slate-800 hover:bg-rose-600 text-slate-200 transition">Sign Out</button>
+                    </form>
+                </div>
             </div>
         </aside>
 

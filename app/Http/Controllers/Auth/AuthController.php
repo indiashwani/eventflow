@@ -18,6 +18,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Throwable;
 
 class AuthController extends Controller
@@ -72,7 +73,7 @@ class AuthController extends Controller
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:120'],
             'organization_name' => ['required', 'string', 'max:150'],
-            'slug' => ['nullable', 'string', 'max:100', 'alpha_dash', 'unique:organizations,slug'],
+            'slug' => ['nullable', 'string', 'max:100', 'alpha_dash', 'unique:organizations,slug', Rule::notIn(Organization::reservedSlugs())],
             'email' => ['required', 'email', 'max:150', 'unique:users,email'],
             'phone' => ['required', 'string', 'max:25'],
             'password' => ['required', 'string', 'min:8', 'confirmed'],

@@ -85,4 +85,24 @@ class Organization extends Model
     {
         return route('public.organizer', ['slug' => $this->slug]);
     }
+
+    public static function reservedSlugs(): array
+    {
+        return [
+            'dashboard',
+            'events',
+            'leads',
+            'team',
+            'billing',
+            'settings',
+            'support',
+            'profile',
+            'login',
+            'register',
+            'logout',
+            'scanner',
+            'admin',
+            'staff',
+        ];
+    }
 }

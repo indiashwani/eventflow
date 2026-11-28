@@ -50,6 +50,7 @@
             @if(auth()->user()->isOrganizer())
                 <a href="{{ route('organizer.events.show', $event->id) }}" class="px-3 py-1.5 rounded-lg bg-slate-800 text-xs font-bold">Exit</a>
             @else
+                <a href="{{ route('staff.profile') }}" class="px-3 py-1.5 rounded-lg bg-indigo-600 text-xs font-bold">Profile</a>
                 <form method="POST" action="{{ route('logout') }}">@csrf<button class="px-3 py-1.5 rounded-lg bg-slate-800 text-xs font-bold">Logout</button></form>
             @endif
         </div>

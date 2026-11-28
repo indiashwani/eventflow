@@ -468,4 +468,76 @@ class EventFlowSaasTest extends TestCase
 
         $this->assertSame('contacted', $inquiry->fresh()->status);
     }
+
+    public function test_role_url_prefixes_and_profile_management_for_admin_organizer_and_staff(): void
+    {
+        Mail::fake();
+
+        $admin = User::where('role', 'super_admin')->firstOrFail();
+        $org = Organization::where('slug', 'royal-events')->firstOrFail();
+        $organizer = $org->owner;
+        $staff = User::where('email', 'staff@eventflow.test')->firstOrFail();
+
+        // 1. Verify /admin/* and /org/* URL prefixes work and /org/{slug} public page still resolves
+        $this->assertStringEndsWith('/admin/profile', route('admin.profile'));
+        $this->assertStringEndsWith('/org/dashboard', route('organizer.dashboard'));
+        $this->assertStringEndsWith('/org/profile', route('organizer.profile'));
+        $this->assertStringEndsWith('/staff/profile', route('staff.profile'));
+
+        $this->actingAs($admin)->get('/admin/profile')->assertStatus(200);
+        $this->actingAs($organizer)->get('/org/dashboard')->assertStatus(200);
+        $this->actingAs($organizer)->get('/org/profile')->assertStatus(200);
+        $this->actingAs($staff)->get('/staff/profile')->assertStatus(200);
+        $this->get('/org/royal-events')->assertStatus(200);
+
+        // 2. Super Admin updates email -> Contact form sends to the updated Super Admin email
+        $this->actingAs($admin)
+            ->post(route('admin.profile.update'), [
+                'name' => 'Lead Admin Updated',
+                'email' => 'newadmin@eventflow.test',
+                'phone' => '+919900009900',
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $this->post(route('contact.store'), [
+            'name' => 'Enterprise Client',
+            'email' => 'client@enterprise.com',
+            'phone' => '+919800001122',
+            'message' => 'Testing routed admin email.',
+        ])->assertRedirect();
+
+        Mail::assertSent(ContactInquiryMail::class, function (ContactInquiryMail $mail) {
+            return $mail->hasTo('newadmin@eventflow.test');
+        });
+
+        // 3. Organizer and Staff can update their own profile & reserved slug is blocked
+        $this->actingAs($organizer)
+            ->post(route('organizer.profile.update'), [
+                'name' => 'Aarav Updated',
+                'email' => $organizer->email,
+                'phone' => '+919876599999',
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('success');
+        $this->assertSame('Aarav Updated', $organizer->fresh()->name);
+
+        $this->actingAs($organizer)
+            ->post(route('organizer.settings.update'), [
+                'name' => $org->name,
+                'slug' => 'dashboard',
+                'default_approval_mode' => 'auto',
+            ])
+            ->assertSessionHasErrors('slug');
+
+        $this->actingAs($staff)
+            ->post(route('staff.profile.update'), [
+                'name' => 'Rohan Scanner Updated',
+                'email' => $staff->email,
+                'phone' => '+919876522222',
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('success');
+        $this->assertSame('Rohan Scanner Updated', $staff->fresh()->name);
+    }
 }

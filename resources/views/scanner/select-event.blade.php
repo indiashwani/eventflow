@@ -4,7 +4,12 @@
 
 @section('content')
 <div class="max-w-3xl mx-auto my-10 px-4 space-y-5">
-    <h2 class="text-2xl font-extrabold text-slate-900">Select Event to Scan Tickets</h2>
+    <div class="flex items-center justify-between gap-3">
+        <h2 class="text-2xl font-extrabold text-slate-900">Select Event to Scan Tickets</h2>
+        @if(auth()->user()->isStaff())
+            <a href="{{ route('staff.profile') }}" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold">My Profile</a>
+        @endif
+    </div>
     <div class="grid sm:grid-cols-2 gap-4">
         @forelse($events as $event)
             <a href="{{ route('scanner.show', $event->id) }}" class="block bg-white rounded-2xl border border-slate-200 p-5 hover:border-emerald-500 shadow-sm transition">

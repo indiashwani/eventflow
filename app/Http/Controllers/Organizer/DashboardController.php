@@ -12,6 +12,7 @@ use App\Services\QuotaService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Validation\Rule;
 
 class DashboardController extends Controller
 {
@@ -73,7 +74,7 @@ class DashboardController extends Controller
 
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:150'],
-            'slug' => ['required', 'string', 'max:100', 'alpha_dash', 'unique:organizations,slug,'.$organization->id],
+            'slug' => ['required', 'string', 'max:100', 'alpha_dash', 'unique:organizations,slug,'.$organization->id, Rule::notIn(\App\Models\Organization::reservedSlugs())],
             'bio' => ['nullable', 'string', 'max:1500'],
             'contact_email' => ['nullable', 'email', 'max:150'],
             'contact_phone' => ['nullable', 'string', 'max:30'],

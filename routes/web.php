@@ -10,6 +10,7 @@ use App\Http\Controllers\Organizer\DashboardController;
 use App\Http\Controllers\Organizer\EventController;
 use App\Http\Controllers\Organizer\LeadController;
 use App\Http\Controllers\Organizer\TeamController;
+use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Public\PublicOrganizationController;
 use App\Http\Controllers\Scanner\ScannerController;
 use App\Http\Controllers\Webhooks\RazorpayWebhookController;
@@ -32,7 +33,7 @@ Route::get('/storage/{folder}/{path}', function (string $folder, string $path) {
 
 /*
 |--------------------------------------------------------------------------
-| Public SaaS Marketing & Interactive Pricing
+| Public SaaS Marketing, Contact & Interactive Pricing
 |--------------------------------------------------------------------------
 */
 Route::get('/', [LandingController::class, 'index'])->name('landing');
@@ -47,6 +48,7 @@ Route::post('/contact', [ContactInquiryController::class, 'store'])->middleware(
 */
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
+    Route::get('/admin/login', [AuthController::class, 'showLogin'])->name('admin.login');
     Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:15,1');
     Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
     Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:10,1');
@@ -60,6 +62,96 @@ Route::middleware('auth')->group(function () {
     Route::get('/verify-otp', [AuthController::class, 'showOtpNotice'])->name('otp.notice');
     Route::post('/verify-otp', [AuthController::class, 'verifyOtp'])->name('otp.verify');
     Route::post('/resend-otp', [AuthController::class, 'resendOtp'])->middleware('throttle:5,1')->name('otp.resend');
+});
+
+/*
+|--------------------------------------------------------------------------
+| Organizer Portal (/org/dashboard, /org/events, /org/leads, /org/profile, ...)
+| Registered BEFORE public /org/{slug} so portal paths never collide.
+|--------------------------------------------------------------------------
+*/
+Route::middleware(['auth', 'role:organizer', 'tenant'])
+    ->prefix('org')
+    ->name('organizer.')
+    ->group(function () {
+        Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+        Route::get('/profile', [ProfileController::class, 'edit'])->name('profile');
+        Route::post('/profile', [ProfileController::class, 'update'])->name('profile.update');
+        Route::get('/settings', [DashboardController::class, 'settings'])->name('settings');
+        Route::post('/settings', [DashboardController::class, 'updateSettings'])->name('settings.update');
+        Route::get('/support', [DashboardController::class, 'support'])->name('support');
+        Route::post('/support', [DashboardController::class, 'storeSupport'])->name('support.store');
+
+        // Billing & '+' Plan Scaling
+        Route::get('/billing', [BillingController::class, 'index'])->name('billing');
+        Route::post('/billing/order', [BillingController::class, 'createOrder'])->name('billing.order');
+        Route::post('/billing/verify', [BillingController::class, 'verifyPayment'])->name('billing.verify');
+
+        // Events (create/store guarded by active subscription)
+        Route::get('/events', [EventController::class, 'index'])->name('events.index');
+        Route::get('/events/create', [EventController::class, 'create'])->middleware('subscribed')->name('events.create');
+        Route::post('/events', [EventController::class, 'store'])->middleware('subscribed')->name('events.store');
+        Route::get('/events/{event}', [EventController::class, 'show'])->name('events.show');
+        Route::get('/events/{event}/edit', [EventController::class, 'edit'])->name('events.edit');
+        Route::put('/events/{event}', [EventController::class, 'update'])->name('events.update');
+        Route::post('/events/{event}/duplicate', [EventController::class, 'duplicate'])->middleware('subscribed')->name('events.duplicate');
+        Route::post('/events/{event}/status', [EventController::class, 'updateStatus'])->name('events.status');
+
+        // Team / Gate Scanner Staff
+        Route::get('/team', [TeamController::class, 'index'])->name('team.index');
+        Route::post('/team', [TeamController::class, 'store'])->middleware('subscribed')->name('team.store');
+        Route::post('/team/{member}/toggle', [TeamController::class, 'toggle'])->name('team.toggle');
+        Route::post('/team/{member}/toggle-delete', [TeamController::class, 'toggleDeletePermission'])->name('team.toggle-delete');
+        Route::delete('/team/{member}', [TeamController::class, 'destroy'])->name('team.destroy');
+    });
+
+/*
+|--------------------------------------------------------------------------
+| Leads, Approvals & Delegated Lead Deletion (Organizer + Authorized Staff)
+|--------------------------------------------------------------------------
+*/
+Route::middleware(['auth', 'role:organizer,staff', 'tenant'])
+    ->prefix('org')
+    ->name('organizer.')
+    ->group(function () {
+        Route::get('/leads', [LeadController::class, 'index'])->name('leads.index');
+        Route::post('/leads/approve-all-pending', [LeadController::class, 'approveAllPending'])->middleware('subscribed')->name('leads.approve-all');
+        Route::post('/leads/{registration}/approve', [LeadController::class, 'approve'])->middleware('subscribed')->name('leads.approve');
+        Route::post('/leads/{registration}/decline', [LeadController::class, 'decline'])->name('leads.decline');
+        Route::post('/leads/{registration}/revoke', [LeadController::class, 'revoke'])->name('leads.revoke');
+        Route::post('/leads/{registration}/resend', [LeadController::class, 'resendPass'])->name('leads.resend');
+        Route::delete('/leads/{registration}', [LeadController::class, 'destroy'])->name('leads.destroy');
+        Route::post('/leads/bulk', [LeadController::class, 'bulkAction'])->name('leads.bulk');
+        Route::get('/leads/export', [LeadController::class, 'exportCsv'])->name('leads.export');
+        Route::post('/leads/followup-noshow', [LeadController::class, 'bulkFollowUpNoShow'])->name('leads.followup');
+    });
+
+/*
+|--------------------------------------------------------------------------
+| Staff Account Profile (/staff/profile)
+|--------------------------------------------------------------------------
+*/
+Route::middleware(['auth', 'role:staff', 'tenant'])
+    ->prefix('staff')
+    ->name('staff.')
+    ->group(function () {
+        Route::get('/profile', [ProfileController::class, 'edit'])->name('profile');
+        Route::post('/profile', [ProfileController::class, 'update'])->name('profile.update');
+    });
+
+/*
+|--------------------------------------------------------------------------
+| Backwards-compatible redirects from legacy /dashboard/* to /org/*
+|--------------------------------------------------------------------------
+*/
+Route::middleware('auth')->group(function () {
+    Route::redirect('/dashboard', '/org/dashboard');
+    Route::redirect('/dashboard/settings', '/org/settings');
+    Route::redirect('/dashboard/leads', '/org/leads');
+    Route::redirect('/dashboard/events', '/org/events');
+    Route::redirect('/dashboard/team', '/org/team');
+    Route::redirect('/dashboard/billing', '/org/billing');
+    Route::redirect('/dashboard/support', '/org/support');
 });
 
 /*
@@ -102,65 +194,6 @@ Route::post('/webhooks/razorpay', [RazorpayWebhookController::class, 'handle'])-
 
 /*
 |--------------------------------------------------------------------------
-| Organizer Dashboard (Multi-Tenant Isolated)
-|--------------------------------------------------------------------------
-*/
-Route::middleware(['auth', 'role:organizer', 'tenant'])
-    ->prefix('dashboard')
-    ->name('organizer.')
-    ->group(function () {
-        Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
-        Route::get('/settings', [DashboardController::class, 'settings'])->name('settings');
-        Route::post('/settings', [DashboardController::class, 'updateSettings'])->name('settings.update');
-        Route::get('/support', [DashboardController::class, 'support'])->name('support');
-        Route::post('/support', [DashboardController::class, 'storeSupport'])->name('support.store');
-
-        // Billing & '+' Plan Scaling
-        Route::get('/billing', [BillingController::class, 'index'])->name('billing');
-        Route::post('/billing/order', [BillingController::class, 'createOrder'])->name('billing.order');
-        Route::post('/billing/verify', [BillingController::class, 'verifyPayment'])->name('billing.verify');
-
-        // Events (create/store guarded by active subscription)
-        Route::get('/events', [EventController::class, 'index'])->name('events.index');
-        Route::get('/events/create', [EventController::class, 'create'])->middleware('subscribed')->name('events.create');
-        Route::post('/events', [EventController::class, 'store'])->middleware('subscribed')->name('events.store');
-        Route::get('/events/{event}', [EventController::class, 'show'])->name('events.show');
-        Route::get('/events/{event}/edit', [EventController::class, 'edit'])->name('events.edit');
-        Route::put('/events/{event}', [EventController::class, 'update'])->name('events.update');
-        Route::post('/events/{event}/duplicate', [EventController::class, 'duplicate'])->middleware('subscribed')->name('events.duplicate');
-        Route::post('/events/{event}/status', [EventController::class, 'updateStatus'])->name('events.status');
-
-        // Team / Gate Scanner Staff
-        Route::get('/team', [TeamController::class, 'index'])->name('team.index');
-        Route::post('/team', [TeamController::class, 'store'])->middleware('subscribed')->name('team.store');
-        Route::post('/team/{member}/toggle', [TeamController::class, 'toggle'])->name('team.toggle');
-        Route::post('/team/{member}/toggle-delete', [TeamController::class, 'toggleDeletePermission'])->name('team.toggle-delete');
-        Route::delete('/team/{member}', [TeamController::class, 'destroy'])->name('team.destroy');
-    });
-
-/*
-|--------------------------------------------------------------------------
-| Leads, Approvals & Delegated Lead Deletion (Organizer + Authorized Staff)
-|--------------------------------------------------------------------------
-*/
-Route::middleware(['auth', 'role:organizer,staff', 'tenant'])
-    ->prefix('dashboard')
-    ->name('organizer.')
-    ->group(function () {
-        Route::get('/leads', [LeadController::class, 'index'])->name('leads.index');
-        Route::post('/leads/approve-all-pending', [LeadController::class, 'approveAllPending'])->middleware('subscribed')->name('leads.approve-all');
-        Route::post('/leads/{registration}/approve', [LeadController::class, 'approve'])->middleware('subscribed')->name('leads.approve');
-        Route::post('/leads/{registration}/decline', [LeadController::class, 'decline'])->name('leads.decline');
-        Route::post('/leads/{registration}/revoke', [LeadController::class, 'revoke'])->name('leads.revoke');
-        Route::post('/leads/{registration}/resend', [LeadController::class, 'resendPass'])->name('leads.resend');
-        Route::delete('/leads/{registration}', [LeadController::class, 'destroy'])->name('leads.destroy');
-        Route::post('/leads/bulk', [LeadController::class, 'bulkAction'])->name('leads.bulk');
-        Route::get('/leads/export', [LeadController::class, 'exportCsv'])->name('leads.export');
-        Route::post('/leads/followup-noshow', [LeadController::class, 'bulkFollowUpNoShow'])->name('leads.followup');
-    });
-
-/*
-|--------------------------------------------------------------------------
 | Mobile Gate QR Scanner (Organizer & Assigned Gate Staff)
 |--------------------------------------------------------------------------
 */
@@ -175,7 +208,7 @@ Route::middleware(['auth', 'role:super_admin,organizer,staff', 'tenant'])->group
 
 /*
 |--------------------------------------------------------------------------
-| Super Admin Platform Control Center
+| Super Admin Platform Control Center (/admin/...)
 |--------------------------------------------------------------------------
 */
 Route::middleware(['auth', 'role:super_admin'])
@@ -183,6 +216,8 @@ Route::middleware(['auth', 'role:super_admin'])
     ->name('admin.')
     ->group(function () {
         Route::get('/', [SuperAdminController::class, 'dashboard'])->name('dashboard');
+        Route::get('/profile', [ProfileController::class, 'edit'])->name('profile');
+        Route::post('/profile', [ProfileController::class, 'update'])->name('profile.update');
         Route::get('/plans', [SuperAdminController::class, 'plans'])->name('plans');
         Route::post('/plans', [SuperAdminController::class, 'storePlan'])->name('plans.store');
         Route::put('/plans/{plan}', [SuperAdminController::class, 'updatePlan'])->name('plans.update');
