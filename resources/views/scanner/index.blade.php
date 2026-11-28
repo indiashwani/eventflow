@@ -10,103 +10,103 @@
     <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
     <style>[x-cloak] { display: none !important; }</style>
 </head>
-<body class="bg-slate-950 text-white min-h-screen antialiased" x-data="gateScanner()">
+<body class="bg-slate-950 text-white min-h-screen antialiased selection:bg-indigo-600" x-data="gateScanner()">
 
-    <!-- High-Contrast Full-Screen Result Overlay Banner (3 seconds) -->
+    <!-- High-Contrast Full-Screen Result Overlay Banner (3.5 seconds) -->
     <div x-show="banner.visible" x-cloak
          :class="{
             'bg-emerald-600': banner.color === 'green',
-            'bg-amber-500 text-slate-950': banner.color === 'amber',
+            'bg-amber-400 text-slate-950': banner.color === 'amber',
             'bg-rose-600': banner.color === 'red'
          }"
-         class="fixed inset-x-0 top-0 z-50 p-6 shadow-2xl border-b-4 border-white/40 transition-all">
+         class="fixed inset-x-0 top-0 z-50 p-6 shadow-[0px_8px_0px_0px_#020617] border-b-4 border-white transition-all">
         <div class="max-w-xl mx-auto text-center space-y-2">
             <p class="text-xs font-black uppercase tracking-widest opacity-90" x-text="banner.title"></p>
-            <p class="text-2xl font-black" x-text="banner.visitor ? banner.visitor.full_name : 'ENTRY DENIED'"></p>
-            <p class="text-sm font-bold opacity-95" x-text="banner.message"></p>
+            <p class="text-2xl sm:text-3xl font-black uppercase" x-text="banner.visitor ? banner.visitor.full_name : 'ENTRY DENIED'"></p>
+            <p class="text-sm font-extrabold" x-text="banner.message"></p>
             <template x-if="banner.visitor">
-                <div class="pt-2 text-xs font-semibold flex flex-wrap justify-center gap-3 opacity-90">
+                <div class="pt-2 text-xs font-black uppercase flex flex-wrap justify-center gap-3">
                     <span x-text="'ID: ' + banner.visitor.reference_code"></span>
                     <span x-show="banner.visitor.company" x-text="'Company: ' + banner.visitor.company"></span>
                     <span x-text="'Category: ' + banner.visitor.ticket_category"></span>
                 </div>
             </template>
-            <button @click="banner.visible = false" class="mt-2 px-4 py-1 rounded-full bg-black/25 text-xs font-bold">Dismiss</button>
+            <button @click="banner.visible = false" class="mt-2 px-4 py-1.5 bg-slate-950 text-white border-2 border-white text-xs font-black uppercase">Dismiss</button>
         </div>
     </div>
 
-    <!-- Top Header -->
-    <header class="bg-slate-900 border-b border-slate-800 px-4 py-3 flex items-center justify-between">
+    <!-- Top Brutalist Header -->
+    <header class="bg-slate-900 border-b-2 border-white px-4 py-3 flex flex-wrap items-center justify-between gap-2">
         <div class="min-w-0">
-            <p class="text-[10px] font-bold uppercase tracking-wider text-emerald-400">Live Gate Scanner</p>
-            <h1 class="text-sm font-extrabold truncate">{{ $event->title }}</h1>
+            <p class="text-[10px] font-black uppercase tracking-widest text-emerald-400">Live Gate Scanner</p>
+            <h1 class="text-sm font-black uppercase truncate">{{ $event->title }}</h1>
         </div>
         <div class="flex items-center gap-2 shrink-0">
-            <select x-model="gateName" class="rounded-lg bg-slate-800 border border-slate-700 text-xs font-semibold px-2.5 py-1.5">
+            <select x-model="gateName" class="bg-slate-800 border-2 border-white text-xs font-black uppercase px-2.5 py-1.5">
                 @foreach($gates as $g)
                     <option value="{{ $g }}">{{ $g }}</option>
                 @endforeach
             </select>
             @if(auth()->user()->isOrganizer())
-                <a href="{{ route('organizer.events.show', $event->id) }}" class="px-3 py-1.5 rounded-lg bg-slate-800 text-xs font-bold">Exit</a>
+                <a href="{{ route('organizer.events.show', $event->id) }}" class="px-3 py-1.5 bg-white text-slate-900 border-2 border-white text-xs font-black uppercase">Exit</a>
             @else
-                <a href="{{ route('staff.profile') }}" class="px-3 py-1.5 rounded-lg bg-indigo-600 text-xs font-bold">Profile</a>
-                <form method="POST" action="{{ route('logout') }}">@csrf<button class="px-3 py-1.5 rounded-lg bg-slate-800 text-xs font-bold">Logout</button></form>
+                <a href="{{ route('staff.profile') }}" class="px-3 py-1.5 bg-indigo-600 text-white border-2 border-white text-xs font-black uppercase">Profile</a>
+                <form method="POST" action="{{ route('logout') }}">@csrf<button class="px-3 py-1.5 bg-slate-800 border-2 border-white text-xs font-black uppercase">Logout</button></form>
             @endif
         </div>
     </header>
 
     <main class="max-w-xl mx-auto p-4 space-y-5">
         <!-- Live Synced Counters -->
-        <div class="grid grid-cols-3 gap-2.5 text-center">
-            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3">
-                <p class="text-2xl font-black text-white" x-text="stats.approved"></p>
-                <p class="text-[11px] text-slate-400 font-semibold">Approved</p>
+        <div class="grid grid-cols-3 gap-3 text-center">
+            <div class="bg-slate-900 border-2 border-white p-3">
+                <p class="text-2xl sm:text-3xl font-black text-white" x-text="stats.approved"></p>
+                <p class="text-[10px] text-slate-300 font-black uppercase">Approved</p>
             </div>
-            <div class="bg-emerald-950/60 border border-emerald-700/50 rounded-2xl p-3">
-                <p class="text-2xl font-black text-emerald-400" x-text="stats.checked_in"></p>
-                <p class="text-[11px] text-emerald-300 font-semibold">Present</p>
+            <div class="bg-emerald-600 border-2 border-white p-3">
+                <p class="text-2xl sm:text-3xl font-black text-white" x-text="stats.checked_in"></p>
+                <p class="text-[10px] text-emerald-100 font-black uppercase">Present</p>
             </div>
-            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3">
-                <p class="text-2xl font-black text-amber-400" x-text="stats.remaining"></p>
-                <p class="text-[11px] text-slate-400 font-semibold">Not Arrived</p>
+            <div class="bg-indigo-600 border-2 border-white p-3">
+                <p class="text-2xl sm:text-3xl font-black text-white" x-text="stats.remaining"></p>
+                <p class="text-[10px] text-indigo-100 font-black uppercase">Remaining</p>
             </div>
         </div>
 
         <!-- Camera Viewfinder -->
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
-            <div id="qr-reader" class="w-full rounded-xl overflow-hidden bg-black min-h-[260px]"></div>
-            <div class="flex items-center justify-between gap-2">
-                <button type="button" @click="startCamera()" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-extrabold">
+        <div class="bg-slate-900 border-2 border-white shadow-[6px_6px_0px_0px_#4f46e5] p-4 space-y-3">
+            <div id="qr-reader" class="w-full overflow-hidden bg-black border-2 border-slate-700 min-h-[260px]"></div>
+            <div class="grid grid-cols-2 gap-2.5">
+                <button type="button" @click="startCamera()" class="py-3 bg-emerald-600 hover:bg-emerald-500 border-2 border-white text-xs font-black uppercase tracking-wider">
                     Start / Restart Camera
                 </button>
-                <button type="button" @click="showManual = !showManual" class="flex-1 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold">
+                <button type="button" @click="showManual = !showManual" class="py-3 bg-white text-slate-900 hover:bg-slate-200 border-2 border-white text-xs font-black uppercase tracking-wider">
                     Manual Search / ID
                 </button>
             </div>
         </div>
 
         <!-- Manual Token or Visitor Search -->
-        <div x-show="showManual" x-cloak class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-4">
+        <div x-show="showManual" x-cloak class="bg-slate-900 border-2 border-white p-4 space-y-4">
             <form @submit.prevent="submitToken(manualToken); manualToken = ''" class="flex gap-2">
-                <input type="text" x-model="manualToken" placeholder="Paste QR token or check-in URL..." class="flex-1 rounded-xl bg-slate-800 border border-slate-700 px-3 py-2 text-xs">
-                <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 text-xs font-bold">Verify</button>
+                <input type="text" x-model="manualToken" placeholder="Paste QR token or check-in URL..." class="flex-1 bg-slate-800 border-2 border-white px-3 py-2 text-xs font-semibold">
+                <button type="submit" class="px-4 py-2 bg-indigo-600 border-2 border-white text-xs font-black uppercase">Verify</button>
             </form>
 
-            <div class="border-t border-slate-800 pt-3 space-y-2">
-                <input type="text" x-model="searchQuery" @input.debounce.350ms="searchVisitors()" placeholder="Search visitor by Name, Phone, or EVT-ID..." class="w-full rounded-xl bg-slate-800 border border-slate-700 px-3 py-2 text-xs">
+            <div class="border-t-2 border-slate-700 pt-3 space-y-2">
+                <input type="text" x-model="searchQuery" @input.debounce.350ms="searchVisitors()" placeholder="Search visitor by Name, Phone, or EVT-ID..." class="w-full bg-slate-800 border-2 border-white px-3 py-2 text-xs font-semibold">
                 <template x-for="v in searchResults" :key="v.id">
-                    <div class="flex items-center justify-between bg-slate-800/70 rounded-xl p-3 text-xs">
+                    <div class="flex items-center justify-between bg-slate-800 border border-slate-600 p-3 text-xs">
                         <div>
-                            <p class="font-bold text-white" x-text="v.full_name"></p>
-                            <p class="text-slate-400" x-text="v.reference_code + ' • ' + v.phone + ' • ' + v.status.toUpperCase()"></p>
+                            <p class="font-black text-white" x-text="v.full_name"></p>
+                            <p class="text-slate-300 font-semibold" x-text="v.reference_code + ' • ' + v.phone + ' • ' + v.status.toUpperCase()"></p>
                         </div>
                         <div>
                             <template x-if="v.status === 'approved' && !v.checked_in_at">
-                                <button @click="manualCheckIn(v.id)" class="px-3 py-1.5 rounded-lg bg-emerald-600 font-bold">Manual Check-In</button>
+                                <button @click="manualCheckIn(v.id)" class="px-3 py-1.5 bg-emerald-600 border border-white font-black uppercase">Check-In</button>
                             </template>
                             <template x-if="v.checked_in_at">
-                                <span class="px-2.5 py-1 rounded bg-amber-500/20 text-amber-300 font-bold" x-text="'In @ ' + v.checked_in_at"></span>
+                                <span class="px-2.5 py-1 bg-amber-400 text-slate-950 font-black uppercase" x-text="'In @ ' + v.checked_in_at"></span>
                             </template>
                         </div>
                     </div>
@@ -115,23 +115,23 @@
         </div>
 
         <!-- Live Multi-Staff Scan Feed -->
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
-            <div class="px-4 py-3 border-b border-slate-800 flex items-center justify-between">
-                <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">Live Gate Feed (Auto-Synced)</h2>
-                <span class="text-[10px] text-emerald-400 font-semibold">&#9679; LIVE</span>
+        <div class="bg-slate-900 border-2 border-white overflow-hidden">
+            <div class="px-4 py-3 bg-slate-950 border-b-2 border-white flex items-center justify-between">
+                <h2 class="text-xs font-black uppercase tracking-wider text-slate-200">Live Gate Feed (Auto-Synced)</h2>
+                <span class="text-[10px] text-emerald-400 font-black uppercase">&#9679; LIVE</span>
             </div>
             <div class="divide-y divide-slate-800 max-h-64 overflow-y-auto">
                 <template x-for="log in recentLogs" :key="log.id">
-                    <div class="px-4 py-2.5 flex items-center justify-between text-xs">
+                    <div class="px-4 py-3 flex items-center justify-between gap-2 text-xs">
                         <div>
-                            <p class="font-bold text-white" x-text="log.visitor_name + ' (' + log.reference_code + ')'"></p>
-                            <p class="text-[11px] text-slate-400" x-text="log.gate_name + ' • ' + log.scanner_name + ' • ' + log.scanned_at"></p>
+                            <p class="font-black text-white" x-text="log.visitor_name + ' (' + log.reference_code + ')'"></p>
+                            <p class="text-[11px] text-slate-400 font-semibold" x-text="log.gate_name + ' • ' + log.scanner_name + ' • ' + log.scanned_at"></p>
                         </div>
-                        <span class="px-2 py-0.5 rounded text-[10px] font-black uppercase"
+                        <span class="px-2 py-0.5 border border-white text-[10px] font-black uppercase shrink-0"
                               :class="{
-                                'bg-emerald-500/20 text-emerald-300': log.result === 'valid' || log.result === 'manual_checkin',
-                                'bg-amber-500/20 text-amber-300': log.result === 'duplicate',
-                                'bg-rose-500/20 text-rose-300': log.result === 'invalid'
+                                'bg-emerald-600 text-white': log.result === 'valid' || log.result === 'manual_checkin',
+                                'bg-amber-400 text-slate-950': log.result === 'duplicate',
+                                'bg-rose-600 text-white': log.result === 'invalid'
                               }"
                               x-text="log.result"></span>
                     </div>
